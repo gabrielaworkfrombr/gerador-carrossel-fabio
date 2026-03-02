@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gerador Carrossel — Consultoria IA v3</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400;1,600&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<style>
+:root{
+  --az:#2255a4;
+  --az2:#4a8be8;
+  --preto:#070707;
+  --ui:#101010;
+  --card:#161616;
+  --borda:#1e1e1e;
+  --muted:#444;
+  --texto:#bbb;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:#0a0a0a;color:#fff;font-family:'DM Sans',sans-serif;min-height:100vh;}
+
+.hdr{background:#111;border-bottom:1px solid #1a1a1a;padding:13px 26px;display:flex;align-items:center;justify-content:space-between;}
+.hdr h1{font-size:13px;font-weight:500;letter-spacing:.3px;}
+.hdr span{font-size:9px;color:var(--az2);letter-spacing:2px;text-transform:uppercase;display:block;}
+.hdr-r{font-size:8px;color:#2a2a2a;letter-spacing:2px;text-transform:uppercase;}
+
+.app{display:grid;grid-template-columns:430px 1fr;min-height:calc(100vh - 51px);}
+
+/* PAINEL */
+.panel{background:var(--ui);border-right:1px solid #181818;padding:18px 16px;overflow-y:auto;max-height:calc(100vh - 51px);}
+.sec{font-size:7px;font-weight:700;letter-spacing:3px;color:var(--az2);text-transform:uppercase;margin:14px 0 9px;display:flex;align-items:center;gap:7px;}
+.sec::after{content:'';flex:1;height:1px;background:linear-gradient(to right,rgba(74,139,232,.25),transparent);}
+
+.sb{background:var(--card);border:1px solid var(--borda);border-radius:7px;padding:13px;margin-bottom:7px;}
+.sb-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:11px;}
+.snum{font-size:7px;font-weight:700;letter-spacing:2px;color:var(--az2);text-transform:uppercase;}
+.badge{display:inline-block;padding:2px 7px;border-radius:20px;font-size:6.5px;font-weight:700;letter-spacing:1px;text-transform:uppercase;}
+.b1{background:rgba(34,85,164,.15);color:#6699dd;border:1px solid rgba(34,85,164,.3);}
+.b2{background:rgba(74,139,232,.1);color:#5588cc;border:1px solid rgba(74,139,232,.2);}
+.b3{background:rgba(34,85,164,.35);color:#fff;border:1px solid var(--az);}
+.b4{background:#141414;color:#333;border:1px solid #1e1e1e;}
+
+select,input[type="text"],input[type="number"],textarea{
+  width:100%;background:#0c0c0c;border:1px solid #1e1e1e;color:#ccc;
+  font-family:'DM Sans',sans-serif;font-size:11px;padding:6px 8px;
+  border-radius:5px;transition:border-color .2s;
+}
+select{padding:4px 7px;font-size:10px;cursor:pointer;}
+select:focus,input:focus,textarea:focus{outline:none;border-color:var(--az);}
+textarea{min-height:60px;resize:vertical;line-height:1.6;}
+lbl{display:block;font-size:7px;font-weight:600;color:#3a3a3a;letter-spacing:1.5px;text-transform:uppercase;margin:8px 0 3px;}
+
+.rte-wrap{border:1px solid #1e1e1e;border-radius:5px;overflow:hidden;}
+.rte-tb{background:#090909;border-bottom:1px solid #1a1a1a;padding:4px 6px;display:flex;align-items:center;gap:2px;flex-wrap:wrap;}
+.rte-tb button{background:#161616;border:1px solid #222;color:#777;font-size:10px;padding:2px 6px;border-radius:3px;cursor:pointer;font-family:'DM Sans',sans-serif;transition:all .15s;line-height:1.2;}
+.rte-tb button:hover{background:#222;color:#fff;border-color:#333;}
+.rte-tb .sp{width:1px;height:14px;background:#1e1e1e;margin:0 2px;}
+.rte-tb input[type="number"]{width:42px;padding:2px 4px;font-size:9px;text-align:center;}
+.rte-c{min-height:65px;padding:8px 10px;outline:none;font-size:12px;line-height:1.7;color:#ccc;background:#0c0c0c;font-family:'DM Sans',sans-serif;}
+.rte-c[data-f="h"]{font-family:'Cormorant Garamond',serif;font-size:14px;}
+
+.uzone{border:1.5px dashed #1e1e1e;border-radius:5px;padding:9px;text-align:center;cursor:pointer;transition:border-color .2s;position:relative;overflow:hidden;}
+.uzone:hover{border-color:var(--az);}
+.uzone input[type="file"]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;border:none;padding:0;background:transparent;}
+.utxt{font-size:7.5px;color:#333;letter-spacing:.8px;pointer-events:none;}
+.utxt strong{color:var(--az2);display:block;margin-bottom:1px;font-size:8.5px;}
+.uprev{width:100%;height:55px;object-fit:cover;border-radius:3px;margin-top:5px;display:none;}
+.ov-row{display:flex;align-items:center;gap:6px;margin-top:5px;}
+.ov-row lbl{margin:0;white-space:nowrap;}
+.ov-row input[type="range"]{width:100%;border:none;padding:0;background:transparent;accent-color:var(--az);}
+
+.btn-x{background:none;border:none;color:#2a2a2a;font-size:13px;cursor:pointer;padding:2px 4px;border-radius:3px;transition:color .2s;}
+.btn-x:hover{color:#c0392b;}
+.btn-add{width:100%;padding:9px;background:transparent;border:1.5px dashed #1a1a1a;color:#2a2a2a;font-family:'DM Sans',sans-serif;font-size:7.5px;letter-spacing:2px;text-transform:uppercase;border-radius:6px;cursor:pointer;transition:all .2s;margin-top:3px;}
+.btn-add:hover{border-color:var(--az);color:var(--az2);}
+
+.actions{margin-top:14px;display:flex;flex-direction:column;gap:5px;}
+.btn-dl{width:100%;padding:11px;background:var(--az);border:none;color:#fff;font-family:'DM Sans',sans-serif;font-size:8.5px;font-weight:700;letter-spacing:3px;text-transform:uppercase;border-radius:6px;cursor:pointer;transition:background .2s;}
+.btn-dl:hover{background:var(--az2);}
+.btn-dl2{width:100%;padding:9px;background:transparent;border:1px solid #1e1e1e;color:#333;font-family:'DM Sans',sans-serif;font-size:8.5px;letter-spacing:2px;text-transform:uppercase;border-radius:6px;cursor:pointer;transition:all .2s;}
+.btn-dl2:hover{border-color:var(--az);color:var(--az2);}
+.xst{margin-top:5px;font-size:7.5px;color:var(--az2);letter-spacing:2px;text-transform:uppercase;text-align:center;min-height:13px;}
+
+.logo-g{display:flex;align-items:center;gap:9px;background:#131313;border:1px solid #1a1a1a;border-radius:6px;padding:9px 11px;margin-bottom:12px;}
+.logo-g img{width:34px;height:34px;object-fit:contain;display:none;border-radius:3px;border:1px solid #1e1e1e;}
+.logo-g-txt strong{color:#aaa;display:block;font-size:8.5px;margin-bottom:1px;}
+.logo-g-txt{font-size:7.5px;color:#333;}
+
+/* PREVIEW */
+.prev-area{padding:28px;display:flex;flex-direction:column;align-items:center;background:#080808;overflow-y:auto;max-height:calc(100vh - 51px);}
+.prev-lbl{font-size:7px;font-weight:600;color:#2a2a2a;letter-spacing:3px;text-transform:uppercase;margin-bottom:20px;align-self:flex-start;}
+.slides-wrap{display:flex;flex-direction:column;gap:18px;width:100%;align-items:center;}
+.sw{position:relative;}
+.si-lbl{position:absolute;top:-19px;left:0;font-size:7px;color:var(--az2);letter-spacing:2px;text-transform:uppercase;font-weight:600;}
+
+/* ===================== CANVAS DO SLIDE ===================== */
+.sc{width:405px;height:506px;position:relative;overflow:hidden;background:var(--preto);}
+
+/* --- LAYOUT A: DARK FULL (OTI PRO) --- */
+/* Foto cobre tudo, texto à esquerda sobre overlay */
+.la .foto{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:right center;z-index:1;}
+.la .ov{position:absolute;inset:0;z-index:2;}
+.la .linha{position:absolute;left:0;top:10%;bottom:10%;width:3px;z-index:5;background:linear-gradient(to bottom,transparent,var(--az),var(--az2),transparent);}
+.la .conteudo{position:absolute;top:0;left:0;right:0;bottom:0;z-index:6;padding:28px 26px 42px;display:flex;flex-direction:column;justify-content:flex-end;}
+
+/* --- LAYOUT B: SPLIT VERTICAL (Dr João Garcia) --- */
+/* Foto metade esquerda, fundo claro/escuro metade direita */
+.lb{display:flex;}
+.lb .metade-foto{position:absolute;top:0;left:0;bottom:0;width:42%;overflow:hidden;z-index:1;}
+.lb .metade-foto img{width:100%;height:100%;object-fit:cover;object-position:center top;}
+.lb .metade-txt{position:absolute;top:0;right:0;bottom:0;width:58%;z-index:2;display:flex;flex-direction:column;justify-content:center;padding:22px 22px 40px 18px;}
+
+/* --- LAYOUT C: TEXTO PURO (sem foto) --- */
+.lc .conteudo{position:absolute;top:0;left:0;right:0;bottom:0;z-index:5;padding:32px 28px 44px;display:flex;flex-direction:column;justify-content:center;}
+.lc .deco-circ{position:absolute;bottom:-70px;right:-70px;width:220px;height:220px;border-radius:50%;border:1px solid rgba(34,85,164,.12);z-index:1;}
+.lc .deco-circ2{position:absolute;top:-50px;left:-50px;width:160px;height:160px;border-radius:50%;border:1px solid rgba(34,85,164,.07);z-index:1;}
+
+/* ELEMENTOS COMUNS */
+.tag{font-size:7px;font-weight:700;letter-spacing:4px;text-transform:uppercase;margin-bottom:9px;}
+.tag.azul{color:var(--az2);}
+.tag.escuro{color:rgba(34,85,164,.7);}
+
+.titulo{font-family:'Cormorant Garamond',serif;line-height:1.1;font-weight:400;}
+.titulo em{font-style:italic;color:var(--az2);}
+.titulo.claro{color:#fff;}
+.titulo.escuro{color:#111;}
+
+.sep{height:1.5px;background:var(--az);margin:13px 0;}
+
+.corpo{font-family:'DM Sans',sans-serif;font-weight:300;line-height:1.8;}
+.corpo.claro{color:rgba(255,255,255,.6);}
+.corpo.claro strong{color:#fff;font-weight:500;}
+.corpo.escuro{color:#3a3a3a;}
+.corpo.escuro strong{color:#111;font-weight:600;}
+
+.logo-slide{position:absolute;z-index:10;object-fit:contain;}
+
+.pbar{position:absolute;bottom:12px;left:22px;right:22px;display:flex;gap:3px;z-index:10;}
+.pdot{height:2px;flex:1;border-radius:2px;}
+.pdot.on{background:var(--az2);}
+.pdot.off-d{background:rgba(74,139,232,.18);}
+.pdot.off-l{background:rgba(34,85,164,.2);}
+
+.marca{position:absolute;bottom:13px;z-index:10;font-size:6.5px;font-weight:500;letter-spacing:2px;text-transform:uppercase;}
+.marca.claro{color:rgba(255,255,255,.2);right:20px;}
+.marca.escuro{color:rgba(0,0,0,.2);right:20px;}
+
+.cta{display:inline-block;margin-top:16px;padding:8px 18px;border:1.5px solid var(--az);color:var(--az2);font-family:'DM Sans',sans-serif;font-size:8px;font-weight:600;letter-spacing:2.5px;text-transform:uppercase;}
+
+/* AVATAR (para split) */
+.avatar-wrap{display:flex;align-items:center;gap:8px;margin-bottom:14px;}
+.avatar-wrap img{width:30px;height:30px;border-radius:50%;object-fit:cover;border:1.5px solid #ddd;}
+.avatar-wrap .nome{font-size:9px;font-weight:600;color:#111;letter-spacing:.3px;}
+.avatar-wrap .verif{color:var(--az);font-size:10px;margin-left:2px;}
+
+::-webkit-scrollbar{width:4px;}
+::-webkit-scrollbar-track{background:#080808;}
+::-webkit-scrollbar-thumb{background:#181818;border-radius:2px;}
+::-webkit-scrollbar-thumb:hover{background:var(--az);}
+</style>
+</head>
+<body>
+
+<header class="hdr">
+  <div>
+    <h1>Gerador de Carrossel</h1>
+    <span>Consultoria IA · Dark Premium v3</span>
+  </div>
+  <div class="hdr-r">Studio</div>
+</header>
+
+<div class="app">
+
+<div class="panel" id="panel">
+  <div class="sec">Identidade Global</div>
+
+  <div class="logo-g">
+    <img id="lgPrev" src="" alt="">
+    <div style="flex:1">
+      <div class="logo-g-txt"><strong>Logo / Marca</strong>Aparece em todos os slides</div>
+      <div style="position:relative;margin-top:5px;">
+        <input type="file" accept="image/*" style="position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;border:none;padding:0;background:transparent;" onchange="loadLogo(this)">
+        <span style="font-size:8px;color:var(--az2);border:1px solid rgba(34,85,164,.35);padding:3px 9px;border-radius:3px;cursor:pointer;">+ Logo</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- FOTO DO CONSULTOR (global, usada nos layouts A e B) -->
+  <div class="logo-g" style="margin-bottom:8px">
+    <img id="fotoPrev" src="" alt="" style="width:34px;height:34px;object-fit:cover;border-radius:50%;display:none;border:1px solid #1e1e1e;">
+    <div style="flex:1">
+      <div class="logo-g-txt"><strong>Foto do Consultor</strong>Usada nos slides com foto</div>
+      <div style="position:relative;margin-top:5px;">
+        <input type="file" accept="image/*" style="position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;border:none;padding:0;background:transparent;" onchange="loadFoto(this)">
+        <span style="font-size:8px;color:var(--az2);border:1px solid rgba(34,85,164,.35);padding:3px 9px;border-radius:3px;cursor:pointer;">+ Foto</span>
+      </div>
+    </div>
+  </div>
+
+  <lbl>Nome exibido no slide (split)</lbl>
+  <input type="text" id="nomeConsultor" value="" placeholder="ex: Fábio Mendes" oninput="renderAll()" style="margin-bottom:8px">
+
+  <lbl>Marca / rodapé</lbl>
+  <input type="text" id="brandNome" value="" placeholder="ex: consultor.ia" oninput="renderAll()">
+
+  <div class="sec" style="margin-top:18px">Slides</div>
+  <div id="editor"></div>
+  <button class="btn-add" onclick="addSlide()">+ Adicionar slide</button>
+
+  <div class="actions">
+    <button class="btn-dl" onclick="dlAll()">↓ Baixar todos (ZIP)</button>
+    <button class="btn-dl2" onclick="dlSlide(selSlide)">↓ Baixar slide selecionado</button>
+    <div class="xst" id="xst"></div>
+  </div>
+</div>
+
+<div class="prev-area">
+  <div class="prev-lbl">Preview — 1080 × 1350 px</div>
+  <div class="slides-wrap" id="sp"></div>
+</div>
+
+</div>
+
+<script>
+let LOGO = '', FOTO = '';
+let selSlide = 0;
+
+const TL = {dark:'Dark (OTI PRO)', split:'Split (foto/texto)', texto:'Texto puro'};
+
+let slides = [
+  {
+    layout:'dark',
+    tag:'CONSULTORIA IA',
+    head:'Deixa eu <em>adivinhar...</em>',
+    body:'Você construiu o negócio sozinho. Mas se precisar sair por uma semana, tudo para.\n\n<strong>Tô certo?</strong>',
+    bgClaro:false, ov:.78, hsize:40, bsize:13,
+    ovDir:'right'  // gradiente vem da esquerda, foto aparece à direita
+  },
+  {
+    layout:'split',
+    tag:'',
+    head:'Não é falta de esforço que te paralisa.\nÉ falta de <em>processo.</em>',
+    body:'',
+    bgClaro:true, ov:.8, hsize:28, bsize:12,
+    ovDir:'right'
+  },
+  {
+    layout:'dark',
+    tag:'O PROBLEMA',
+    head:'Não é o excesso de trabalho\nque <em>destrói.</em>',
+    body:'É a sensação de que nada muda...\nmesmo trabalhando cada vez mais.',
+    bgClaro:false, ov:.82, hsize:34, bsize:13,
+    ovDir:'right'
+  },
+  {
+    layout:'texto',
+    tag:'PASSO 1',
+    head:'<em>Processos claros.</em>',
+    body:'Da primeira mensagem ao pós-venda.\n\n<strong>Cada etapa precisa de padrão:</strong> pra equipe executar no mesmo nível, sem depender de você.',
+    bgClaro:false, ov:.8, hsize:36, bsize:12,
+    ovDir:'right'
+  },
+  {
+    layout:'dark',
+    tag:'PRÓXIMO PASSO',
+    head:'Diagnóstico gratuito.\n<em>45 minutos.</em>',
+    body:'Você sai sabendo qual processo do seu negócio vai dar mais resultado automatizado primeiro.',
+    bgClaro:false, ov:.85, hsize:34, bsize:12,
+    ovDir:'center',
+    cta:true
+  }
+];
+
+function loadLogo(inp){
+  if(!inp.files[0]) return;
+  const r=new FileReader(); r.onload=e=>{LOGO=e.target.result;document.getElementById('lgPrev').src=LOGO;document.getElementById('lgPrev').style.display='block';renderAll();};r.readAsDataURL(inp.files[0]);
+}
+function loadFoto(inp){
+  if(!inp.files[0]) return;
+  const r=new FileReader(); r.onload=e=>{FOTO=e.target.result;document.getElementById('fotoPrev').src=FOTO;document.getElementById('fotoPrev').style.display='block';renderAll();};r.readAsDataURL(inp.files[0]);
+}
+function loadImgSlide(i,inp){
+  if(!inp.files[0]) return;
+  const r=new FileReader(); r.onload=e=>{slides[i].img=e.target.result;buildEd();renderAll();};r.readAsDataURL(inp.files[0]);
+}
+
+function tb(i,f){
+  const sz=f==='h'?slides[i].hsize||34:slides[i].bsize||12;
+  return `<div class="rte-tb">
+    <button onclick="fmt(${i},'${f}','bold')"><b>B</b></button>
+    <button onclick="fmt(${i},'${f}','italic')"><i>I</i></button>
+    <button onclick="fc(${i},'${f}','#4a8be8')" style="color:#4a8be8;font-weight:700">A</button>
+    <button onclick="fc(${i},'${f}','#fff')" style="color:#fff">A</button>
+    <button onclick="fc(${i},'${f}','rgba(255,255,255,.55)')" style="color:#777">A</button>
+    <button onclick="fc(${i},'${f}','#111')" style="color:#111;background:#ddd">A</button>
+    <div class="sp"></div>
+    <input type="number" min="8" max="72" value="${sz}" onchange="chSz(${i},'${f}',this.value)">px
+  </div>`;
+}
+function fmt(i,f,cmd){const el=document.querySelector(`[data-rte="${i}-${f}"]`);if(!el)return;el.focus();document.execCommand(cmd);cap(i,f,el);}
+function fc(i,f,c){const el=document.querySelector(`[data-rte="${i}-${f}"]`);if(!el)return;el.focus();document.execCommand('styleWithCSS',false,true);document.execCommand('foreColor',false,c);cap(i,f,el);}
+function cap(i,f,el){if(f==='h')slides[i].head=el.innerHTML;else slides[i].body=el.innerHTML;renderSlide(i);}
+function chSz(i,f,v){if(f==='h')slides[i].hsize=parseInt(v);else slides[i].bsize=parseInt(v);renderSlide(i);}
+
+function buildEd(){
+  const c=document.getElementById('editor');c.innerHTML='';
+  slides.forEach((s,i)=>{
+    const d=document.createElement('div');d.className='sb';
+    const bmap={dark:'b1',split:'b2',texto:'b3'};
+    d.innerHTML=`
+    <div class="sb-hdr">
+      <span class="snum">Slide ${i+1}</span>
+      <div style="display:flex;align-items:center;gap:5px">
+        <span class="badge ${bmap[s.layout]||'b4'}">${TL[s.layout]||s.layout}</span>
+        <button class="btn-x" onclick="rmSlide(${i})">✕</button>
+      </div>
+    </div>
+    <lbl>Layout</lbl>
+    <select onchange="slides[${i}].layout=this.value;buildEd();renderAll()">
+      <option value="dark"${s.layout==='dark'?' selected':''}>Dark — foto ocupa tudo (OTI PRO)</option>
+      <option value="split"${s.layout==='split'?' selected':''}>Split — foto metade esquerda</option>
+      <option value="texto"${s.layout==='texto'?' selected':''}>Texto puro — sem foto</option>
+    </select>
+    ${s.layout==='split'?`
+    <lbl>Fundo do lado texto</lbl>
+    <select onchange="slides[${i}].bgClaro=this.value==='claro';renderSlide(${i})">
+      <option value="claro"${s.bgClaro?' selected':''}>Claro (creme)</option>
+      <option value="escuro"${!s.bgClaro?' selected':''}>Escuro (preto)</option>
+    </select>`:''}
+    ${s.layout==='dark'?`
+    <lbl>Gradiente</lbl>
+    <select onchange="slides[${i}].ovDir=this.value;renderSlide(${i})">
+      <option value="right"${s.ovDir==='right'?' selected':''}>Esquerda forte → foto direita</option>
+      <option value="top"${s.ovDir==='top'?' selected':''}>Base forte → texto embaixo</option>
+      <option value="center"${s.ovDir==='center'?' selected':''}>Centro (fechamento)</option>
+    </select>`:''}
+    <lbl>Tag (rótulo acima do título)</lbl>
+    <input type="text" value="${s.tag||''}" oninput="slides[${i}].tag=this.value;renderSlide(${i})">
+    <lbl>Título</lbl>
+    ${tb(i,'h')}
+    <div class="rte-c" contenteditable="true" data-rte="${i}-h" data-f="h"
+      oninput="slides[${i}].head=this.innerHTML;renderSlide(${i})">${s.head||''}</div>
+    <lbl>Corpo</lbl>
+    ${tb(i,'b')}
+    <div class="rte-c" contenteditable="true" data-rte="${i}-b"
+      oninput="slides[${i}].body=this.innerHTML;renderSlide(${i})">${s.body||''}</div>
+    ${s.layout!=='texto'?`
+    <lbl>Foto individual (sobrescreve global)</lbl>
+    <div class="uzone">
+      <input type="file" accept="image/*" onchange="loadImgSlide(${i},this)">
+      <div class="utxt"><strong>+ Foto para este slide</strong>Se vazio, usa foto global do consultor</div>
+      ${s.img?`<img class="uprev" src="${s.img}" style="display:block">
+      <div style="text-align:right;margin-top:3px"><button class="btn-x" style="font-size:8px;color:#c0392b" onclick="slides[${i}].img='';buildEd();renderAll()">✕ Remover</button></div>
+      <div class="ov-row"><lbl>Overlay</lbl><input type="range" min="0" max="1" step=".05" value="${s.ov||.78}" oninput="slides[${i}].ov=parseFloat(this.value);renderSlide(${i})"></div>`:''}
+    </div>`:''}
+    <lbl>CTA no fechamento?</lbl>
+    <select onchange="slides[${i}].cta=this.value==='sim';renderSlide(${i})">
+      <option value="nao"${!s.cta?' selected':''}>Não</option>
+      <option value="sim"${s.cta?' selected':''}>Sim — mostrar botão CTA</option>
+    </select>
+    <div style="margin-top:6px;text-align:right">
+      <button class="btn-dl2" style="width:auto;padding:4px 10px;font-size:7.5px" onclick="selSlide=${i}">Selecionar</button>
+    </div>`;
+    c.appendChild(d);
+  });
+}
+
+function pbar(i,tot,dark){
+  return `<div class="pbar">${Array.from({length:tot},(_,j)=>`<div class="pdot ${j===i?'on':dark?'off-d':'off-l'}"></div>`).join('')}</div>`;
+}
+
+function renderHTML(s,i,tot){
+  const pb=pbar(i,tot,!s.bgClaro);
+  const hs=s.hsize||34, bs=s.bsize||12;
+  const bn=document.getElementById('brandNome')?.value||'';
+  const nc=document.getElementById('nomeConsultor')?.value||'';
+  const foto=s.img||FOTO;
+  const headH=(s.head||'').replace(/\n/g,'<br>');
+  const bodyH=(s.body||'').replace(/\n/g,'<br>');
+  const logoEl=LOGO?`<img class="logo-slide" src="${LOGO}" style="top:16px;left:20px;width:36px;height:36px;object-fit:contain;">`:'';
+  const marcaDark=bn?`<div class="marca claro">${bn}</div>`:'';
+  const marcaClaro=bn?`<div class="marca escuro">${bn}</div>`:'';
+
+  // ---- LAYOUT DARK (OTI PRO) ----
+  if(s.layout==='dark'){
+    const a=s.ov||.78;
+    let ovStyle='';
+    if(s.ovDir==='right'){
+      ovStyle=`background:linear-gradient(to right,rgba(0,0,0,${a}) 45%,rgba(0,0,0,${Math.max(a-.4,.05)}) 100%)`;
+    } else if(s.ovDir==='top'){
+      ovStyle=`background:linear-gradient(to top,rgba(0,0,0,${a}) 0%,rgba(0,0,0,${Math.max(a-.25,.2)}) 55%,rgba(0,0,0,${Math.max(a-.55,.05)}) 100%)`;
+    } else {
+      ovStyle=`background:rgba(0,0,0,${a})`;
+    }
+    const tagColor=`color:var(--az2)`;
+    return `<div class="sc la" id="sc${i}">
+      ${foto?`<img class="foto" src="${foto}" alt="">`:''} 
+      <div class="ov" style="${ovStyle}"></div>
+      <div class="linha"></div>
+      ${logoEl}
+      <div class="conteudo">
+        ${s.tag?`<div class="tag azul">${s.tag}</div>`:''}
+        <div class="titulo claro" style="font-size:${hs}px">${headH}</div>
+        ${bodyH?`<div class="sep" style="width:28px"></div><div class="corpo claro" style="font-size:${bs}px">${bodyH}</div>`:''}
+        ${s.cta?`<div class="cta">→ Falar com consultor</div>`:''}
+      </div>
+      ${marcaDark}${pb}
+    </div>`;
+  }
+
+  // ---- LAYOUT SPLIT ----
+  if(s.layout==='split'){
+    const bgRight=s.bgClaro?'#f5f0e8':'#080808';
+    const txtClass=s.bgClaro?'escuro':'claro';
+    const tagClass=s.bgClaro?'escuro':'azul';
+    const marcaEl=s.bgClaro?marcaClaro:marcaDark;
+    const pdotClass=s.bgClaro?'off-l':'off-d';
+    return `<div class="sc lb" id="sc${i}">
+      <div class="metade-foto">
+        ${foto?`<img src="${foto}" alt="">`:``}
+      </div>
+      <div class="metade-txt" style="background:${bgRight}">
+        ${nc&&LOGO?`<div class="avatar-wrap">
+          <img src="${LOGO}" alt="">
+          <span class="nome">${nc}</span>
+        </div>`:''}
+        ${s.tag?`<div class="tag ${tagClass}">${s.tag}</div>`:''}
+        <div class="titulo ${txtClass}" style="font-size:${hs}px">${headH}</div>
+        ${bodyH?`<div class="sep" style="width:24px"></div><div class="corpo ${txtClass}" style="font-size:${bs}px">${bodyH}</div>`:''}
+        ${s.cta?`<div class="cta" style="${s.bgClaro?'border-color:#2255a4;color:#2255a4':''}">→ Falar</div>`:''}
+      </div>
+      ${marcaEl}${pb}
+    </div>`;
+  }
+
+  // ---- LAYOUT TEXTO PURO ----
+  if(s.layout==='texto'){
+    return `<div class="sc lc" id="sc${i}">
+      <div class="deco-circ"></div>
+      <div class="deco-circ2"></div>
+      ${logoEl}
+      <div class="conteudo">
+        ${s.tag?`<div class="tag azul">${s.tag}</div>`:''}
+        <div class="titulo claro" style="font-size:${hs}px">${headH}</div>
+        ${bodyH?`<div class="sep" style="width:28px"></div><div class="corpo claro" style="font-size:${bs}px">${bodyH}</div>`:''}
+        ${s.cta?`<div class="cta">→ Falar com consultor</div>`:''}
+      </div>
+      ${marcaDark}${pb}
+    </div>`;
+  }
+}
+
+function renderAll(){
+  const c=document.getElementById('sp');c.innerHTML='';
+  slides.forEach((s,i)=>{
+    const w=document.createElement('div');w.className='sw';
+    w.innerHTML=`<div class="si-lbl">Slide ${i+1} — ${TL[s.layout]||s.layout}</div>`+renderHTML(s,i,slides.length);
+    c.appendChild(w);
+  });
+}
+function renderSlide(i){
+  const old=document.getElementById(`sc${i}`);
+  if(!old){renderAll();return;}
+  const t=document.createElement('div');t.innerHTML=renderHTML(slides[i],i,slides.length);
+  old.replaceWith(t.firstElementChild);
+}
+
+function chType(i,v){slides[i].layout=v;buildEd();renderAll();}
+function rmSlide(i){slides.splice(i,1);buildEd();renderAll();}
+function addSlide(){
+  slides.push({layout:'dark',tag:'NOVA SEÇÃO',head:'Título aqui',body:'Texto de apoio.',bgClaro:false,ov:.78,hsize:34,bsize:12,ovDir:'right'});
+  buildEd();renderAll();
+}
+
+async function dlSlide(i){
+  const el=document.getElementById(`sc${i}`);if(!el)return;
+  const c=await html2canvas(el,{scale:1080/405,useCORS:true,allowTaint:true,backgroundColor:'#070707',width:405,height:506});
+  const a=document.createElement('a');
+  a.download=`slide_${String(i+1).padStart(2,'0')}.png`;
+  a.href=c.toDataURL('image/png');a.click();
+}
+async function dlAll(){
+  const st=document.getElementById('xst');
+  st.textContent='Gerando...';
+  const zip=new JSZip();
+  for(let i=0;i<slides.length;i++){
+    st.textContent=`${i+1}/${slides.length}`;
+    const el=document.getElementById(`sc${i}`);if(!el)continue;
+    const c=await html2canvas(el,{scale:1080/405,useCORS:true,allowTaint:true,backgroundColor:'#070707',width:405,height:506});
+    zip.file(`slide_${String(i+1).padStart(2,'0')}.png`,c.toDataURL('image/png').split(',')[1],{base64:true});
+    await new Promise(r=>setTimeout(r,250));
+  }
+  const blob=await zip.generateAsync({type:'blob'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='carrossel_ia.zip';a.click();
+  st.textContent=`✓ ${slides.length} slides baixados!`;
+  setTimeout(()=>st.textContent='',5000);
+}
+
+buildEd();renderAll();
+</script>
+</body>
+</html>
